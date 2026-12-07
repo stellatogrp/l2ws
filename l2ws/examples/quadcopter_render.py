@@ -452,8 +452,12 @@ def render_pane(
     dt: float,
     trail_min_alpha: float = 0.0,
     trail_solid: bool = False,
+    error_below: bool = False,
 ):
     """Render one pane of the comparison at `frame_idx`.
+
+    `error_below` puts the error box under the pane, centered, instead of in
+    the right gutter (the horizontal layout has no gutter between panes).
 
     Per-pane HUD: only the tracking error is drawn (upper-right of the
     subplot). The shared time stamp is drawn once at the figure level by
@@ -494,10 +498,11 @@ def render_pane(
 
     if show_tracking:
         err = _tracking_error(pos, reference)
+        x, y, ha, va = (0.5, 0.06, "center", "bottom") if error_below else (1.00, 0.5, "left", "center")
         ax.text2D(
-            1.00, 0.5, f"error = {err * 100:5.1f} cm",
+            x, y, f"error = {err * 100:5.1f} cm",
             transform=ax.transAxes,
-            fontsize=15, color=TEXT_COLOR, va="center", ha="left",
+            fontsize=15, color=TEXT_COLOR, va=va, ha=ha,
             bbox=dict(boxstyle="round,pad=0.36", fc=ERR_BAR_BG, ec="none",
                       alpha=0.9),
         )
@@ -652,6 +657,7 @@ def make_compare_gif(
                 trail_segments=trail_segments,
                 blade_phase=blade_phase, elev=camera_elev, azim=azim,
                 show_tracking=show_tracking, dt=dt,
+                error_below=(layout == "horizontal"),
             )
 
         if layout == "vertical":
@@ -671,9 +677,13 @@ def make_compare_gif(
         # aligned with the right gutter.
         if show_tracking:
             t_now = i * dt
+            # vertical: aligned with the right gutter; horizontal: at the right
+            # edge, level with the pane titles, so it takes no vertical space
+            tx, ty, tha, tva = ((0.81, 0.9, "right", "top") if layout == "vertical"
+                                else (0.995, 0.745, "right", "center"))
             fig.text(
-                0.81, 0.9, f"time = {t_now:5.2f} s",
-                ha="right", va="top",
+                tx, ty, f"time = {t_now:5.2f} s",
+                ha=tha, va=tva,
                 fontsize=15, color=TEXT_COLOR,
                 bbox=dict(boxstyle="round,pad=0.36", fc=ERR_BAR_BG, ec="none",
                           alpha=0.85),
